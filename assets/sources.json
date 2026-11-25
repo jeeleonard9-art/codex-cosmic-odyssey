@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "carina-cliffs",
+    "name": "Carina Nebula · Cosmic Cliffs (JWST)",
+    "nasa_id": "carina_nebula",
+    "title": "James Webb Space Telescope NIRCam Image of the “Cosmic Cliffs” in Carina Nebula",
+    "center": "STScI (Webb)",
+    "date_created": "2022-07-12T11:00:00Z",
+    "nasa_page": "https://images.nasa.gov/details/carina_nebula",
+    "source_image_url": "https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~orig.png",
+    "original_image_url": "http://images-assets.nasa.gov/image/carina_nebula/carina_nebula~orig.png",
+    "raw_resolution": "2000x1158",
+    "processed_resolution": "2560x1440",
+    "webp": "assets/backgrounds/carina-cliffs.webp",
+    "jpg": "assets/backgrounds/carina-cliffs.jpg"
+  },
+  {
+    "slug": "lagoon-storm",
+    "name": "Lagoon Nebula · Cosmic Storm (Hubble)",
+    "nasa_id": "GSFC_20171208_Archive_e000226",
+    "title": "Hubble Peers into the Storm",
+    "center": "GSFC",
+    "date_created": "2017-12-08T00:00:00Z",
+    "nasa_page": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000226",
+    "source_image_url": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000226/GSFC_20171208_Archive_e000226~orig.jpg",
+    "original_image_url": "http://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000226/GSFC_20171208_Archive_e000226~orig.jpg",
+    "raw_resolution": "5764x3481",
+    "processed_resolution": "2560x1440",
+    "webp": "assets/backgrounds/lagoon-storm.webp",
+    "jpg": "assets/backgrounds/lagoon-storm.jpg"
+  },
+  {
+    "slug": "mystic-mountain",
+    "name": "Mystic Mountain · Infrared Pillars (Hubble)",
+    "nasa_id": "GSFC_20171208_Archive_e002058",
+    "title": "Hubble's Wide View of 'Mystic Mountain' in Infrared",
+    "center": "GSFC",
+    "date_created": "2017-12-08T00:00:00Z",
+    "nasa_page": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002058",
+    "source_image_url": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002058/GSFC_20171208_Archive_e002058~orig.jpg",
+    "original_image_url": "http://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002058/GSFC_20171208_Archive_e002058~orig.jpg",
+    "raw_resolution": "1637x1449",
+    "processed_resolution": "2560x1440",
+    "webp": "assets/backgrounds/mystic-mountain.webp",
+    "jpg": "assets/backgrounds/mystic-mountain.jpg"
+  },
+  {
+    "slug": "orion-infrared",
+    "name": "Orion Nebula · Infrared Caverns (NASA Spitzer/WISE)",
+    "nasa_id": "PIA25434",
+    "title": "Orion Nebula in Infrared",
+    "center": "JPL",
+    "date_created": "2022-11-22T00:00:00Z",
+    "nasa_page": "https://images.nasa.gov/details/PIA25434",
+    "source_image_url": "https://images-assets.nasa.gov/image/PIA25434/PIA25434~orig.jpg",
+    "original_image_url": "http://images-assets.nasa.gov/image/PIA25434/PIA25434~orig.jpg",
+    "raw_resolution": "9036x7646",
+    "processed_resolution": "2560x1440",
+    "webp": "assets/backgrounds/orion-infrared.webp",
+    "jpg": "assets/backgrounds/orion-infrared.jpg"
+  }
+]

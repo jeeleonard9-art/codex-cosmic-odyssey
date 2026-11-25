@@ -1,0 +1,11 @@
+# Runtime artifacts, user backups, and machine-specific scripts
+backups/
+logs/
+scripts/*.vbs
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Raw uncropped NASA downloads (processed assets in assets/backgrounds/ are included;
+# originals can be re-fetched via URLs in assets/sources.json)
+assets/raw/

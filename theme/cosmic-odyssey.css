@@ -1,0 +1,773 @@
+/* ============================================================================
+ * Cosmic Odyssey · 星际漫游 — Codex Desktop Theme
+ * Preserves native Codex Desktop layout, dimensions, and workflows.
+ * ============================================================================ */
+
+:root[data-cosmic-odyssey="active"] {
+  color-scheme: dark !important;
+  --theme-variant: dark !important;
+
+  /* ── Cosmic Palette Primitives ─────────────────────────────────────────── */
+  --co-void: #040714;
+  --co-deep: #070c1e;
+  --co-surface-solid: #0b122b;
+  --co-raised-solid: #111b3d;
+  --co-panel-solid: #0f1735;
+  --co-surface-glass: rgba(9, 14, 34, 0.64);
+  --co-sidebar-glass: rgba(7, 11, 28, 0.56);
+  --co-rail-glass: rgba(5, 9, 24, 0.68);
+  --co-header-glass: rgba(6, 10, 26, 0.74);
+  --co-composer-glass: rgba(11, 17, 42, 0.78);
+  --co-card-glass: rgba(14, 21, 50, 0.68);
+  --co-menu-glass: rgba(11, 17, 42, 0.90);
+
+  --co-text-primary: #eef3ff;
+  --co-text-secondary: #b4c3e8;
+  --co-text-muted: #7f92bf;
+  --co-text-disabled: #516189;
+
+  --co-accent-cyan: #7dd3fc;
+  --co-accent-indigo: #818cf8;
+  --co-accent-amethyst: #c084fc;
+  --co-accent-gold: #f6c87a;
+  --co-accent-gold-soft: rgba(246, 200, 122, 0.16);
+  --co-accent-soft: rgba(125, 211, 252, 0.14);
+  --co-accent-soft-hover: rgba(125, 211, 252, 0.22);
+
+  --co-border-subtle: rgba(162, 188, 255, 0.10);
+  --co-border-default: rgba(162, 188, 255, 0.17);
+  --co-border-strong: rgba(162, 188, 255, 0.28);
+  --co-border-focus: rgba(125, 211, 252, 0.60);
+
+  --co-success: #4ade80;
+  --co-warning: #fbbf24;
+  --co-danger: #fb7185;
+
+  /* ── Gray & Alpha Scales (Cool Deep-Space Starlight Calibration) ────────── */
+  --gray-0: #060a1a !important;
+  --gray-25: #080e24 !important;
+  --gray-50: #0b122b !important;
+  --gray-75: #0e1633 !important;
+  --gray-100: #111b3d !important;
+  --gray-150: #162147 !important;
+  --gray-200: #1b2854 !important;
+  --gray-250: #243366 !important;
+  --gray-300: #2f3f77 !important;
+  --gray-350: #3d4f8a !important;
+  --gray-400: #51639d !important;
+  --gray-450: #6679b3 !important;
+  --gray-500: #7f92bf !important;
+  --gray-550: #93a5d1 !important;
+  --gray-600: #a5b6de !important;
+  --gray-650: #b4c3e8 !important;
+  --gray-700: #c5d2f2 !important;
+  --gray-750: #d3def7 !important;
+  --gray-800: #e0e8fc !important;
+  --gray-850: #e8efff !important;
+  --gray-900: #eef3ff !important;
+  --gray-925: #f3f6ff !important;
+  --gray-950: #f7f9ff !important;
+  --gray-975: #fbfcff !important;
+  --gray-1000: #ffffff !important;
+
+  --gray-fixed-0: #060a1a !important;
+  --gray-fixed-50: #0b122b !important;
+  --gray-fixed-100: #111b3d !important;
+  --gray-fixed-750: #141f46 !important;
+  --gray-fixed-800: #0e1635 !important;
+  --gray-fixed-850: #0b1129 !important;
+  --gray-fixed-900: #080d20 !important;
+  --gray-fixed-950: #050917 !important;
+  --gray-fixed-1000: #03050f !important;
+
+  --alpha-base: #dbe7ff !important;
+  --alpha-01: rgba(186, 210, 255, 0.02) !important;
+  --alpha-02: rgba(186, 210, 255, 0.03) !important;
+  --alpha-04: rgba(186, 210, 255, 0.05) !important;
+  --alpha-05: rgba(186, 210, 255, 0.065) !important;
+  --alpha-06: rgba(186, 210, 255, 0.08) !important;
+  --alpha-08: rgba(186, 210, 255, 0.105) !important;
+  --alpha-10: rgba(186, 210, 255, 0.13) !important;
+  --alpha-12: rgba(186, 210, 255, 0.16) !important;
+  --alpha-15: rgba(186, 210, 255, 0.20) !important;
+  --alpha-16: rgba(186, 210, 255, 0.22) !important;
+  --alpha-20: rgba(186, 210, 255, 0.26) !important;
+  --alpha-25: rgba(186, 210, 255, 0.32) !important;
+  --alpha-30: rgba(186, 210, 255, 0.38) !important;
+  --alpha-35: rgba(186, 210, 255, 0.44) !important;
+  --alpha-40: rgba(186, 210, 255, 0.50) !important;
+  --alpha-50: rgba(186, 210, 255, 0.60) !important;
+  --alpha-60: rgba(186, 210, 255, 0.72) !important;
+  --alpha-70: rgba(186, 210, 255, 0.82) !important;
+
+  /* ── Codex 26.1120 Surface & App-Shell Semantic Tokens ─────────────────── */
+  --color-surface: var(--co-surface-solid) !important;
+  --color-surface-canvas: var(--co-deep) !important;
+  --color-surface-card: var(--co-card-glass) !important;
+  --color-surface-default: var(--co-surface-solid) !important;
+  --color-surface-secondary: rgba(10, 16, 38, 0.78) !important;
+  --color-surface-tertiary: rgba(14, 21, 48, 0.86) !important;
+  --color-surface-elevated: var(--co-raised-solid) !important;
+  --color-surface-elevated-secondary: rgba(18, 28, 62, 0.92) !important;
+  --color-surface-recovery: rgba(14, 22, 50, 0.92) !important;
+
+  --app-color-background-surface: var(--co-surface-solid) !important;
+  --app-color-background-surface-under: var(--co-void) !important;
+  --app-color-background-shell: transparent !important;
+  --app-color-background-card: var(--co-card-glass) !important;
+  --app-color-background-control: rgba(17, 27, 62, 0.82) !important;
+  --app-color-background-editor-opaque: #070d21 !important;
+  --app-color-background-elevated-primary: rgba(14, 22, 52, 0.88) !important;
+  --app-color-background-elevated-primary-opaque: #10193a !important;
+  --app-color-background-elevated-secondary: rgba(18, 28, 64, 0.82) !important;
+  --app-color-background-elevated-secondary-opaque: #142048 !important;
+  --app-color-background-elevated-tertiary-opaque: #192756 !important;
+  --app-color-background-application-menu: var(--co-header-glass) !important;
+  --app-color-foreground-application-menu: var(--co-text-primary) !important;
+  --app-color-border-application-menu-separator: var(--co-border-subtle) !important;
+
+  --app-shell-page-window-fill: transparent !important;
+  --app-shell-sidebar-docked-background: var(--co-sidebar-glass) !important;
+  --app-shell-panel-background: var(--co-surface-glass) !important;
+  --app-shell-sidebar-divider: var(--co-border-subtle) !important;
+  --app-shell-sidebar-popover-background: var(--co-menu-glass) !important;
+  --app-shell-sidebar-popover-border: var(--co-border-default) !important;
+  --app-shell-tab-background: rgba(14, 22, 52, 0.72) !important;
+  --app-shell-content-fade: linear-gradient(to bottom, rgba(6, 10, 26, 0.68), transparent) !important;
+  --app-shell-page-surface-shadow: 0 0 0 1px rgba(155, 185, 255, 0.10), 0 18px 50px rgba(2, 4, 16, 0.55) !important;
+
+  /* ── Text, Icon, Border & Accent Tokens ────────────────────────────────── */
+  --color-text: var(--co-text-primary) !important;
+  --color-text-primary: var(--co-text-primary) !important;
+  --color-text-emphasis: #ffffff !important;
+  --color-text-prose: #eef3ff !important;
+  --color-text-secondary: var(--co-text-secondary) !important;
+  --color-text-tertiary: var(--co-text-muted) !important;
+  --color-text-disabled: var(--co-text-disabled) !important;
+  --color-text-inverse: #060a1a !important;
+  --color-text-foreground: var(--co-text-primary) !important;
+  --color-text-foreground-secondary: var(--co-text-secondary) !important;
+  --color-text-foreground-tertiary: var(--co-text-muted) !important;
+  --color-text-user-message: #f3f7ff !important;
+  --color-text-composer-primary: var(--co-text-primary) !important;
+  --color-text-toolbar-action: var(--co-text-secondary) !important;
+
+  --app-color-text-foreground: var(--co-text-primary) !important;
+  --app-color-text-foreground-secondary: var(--co-text-secondary) !important;
+  --app-color-text-foreground-tertiary: var(--co-text-muted) !important;
+  --app-color-text-secondary: var(--co-text-secondary) !important;
+  --app-color-text-accent: var(--co-accent-cyan) !important;
+  --app-color-text-on-accent: #050a18 !important;
+  --app-color-icon-primary: var(--co-text-primary) !important;
+  --app-color-icon-secondary: var(--co-text-secondary) !important;
+  --app-color-icon-tertiary: var(--co-text-muted) !important;
+  --app-color-icon-accent: var(--co-accent-cyan) !important;
+
+  --color-accent: var(--co-accent-cyan) !important;
+  --color-text-accent: var(--co-accent-cyan) !important;
+  --color-text-accent-hover: #bae6fd !important;
+  --color-text-on-accent: #040814 !important;
+  --color-ring: var(--co-border-focus) !important;
+  --color-ring-accent: var(--co-border-focus) !important;
+  --color-border: var(--co-border-default) !important;
+  --color-border-subtle: var(--co-border-subtle) !important;
+  --color-border-default: var(--co-border-default) !important;
+  --color-border-light: var(--co-border-subtle) !important;
+  --color-border-heavy: var(--co-border-strong) !important;
+  --color-border-strong: var(--co-border-strong) !important;
+  --color-border-overlay: rgba(156, 185, 255, 0.22) !important;
+  --app-color-border: var(--co-border-default) !important;
+  --app-color-border-light: var(--co-border-subtle) !important;
+  --app-color-border-heavy: var(--co-border-strong) !important;
+  --app-color-border-focus: var(--co-border-focus) !important;
+
+  /* ── Interactive Surface & Button Tokens ───────────────────────────────── */
+  --color-background-surface: transparent !important;
+  --color-background-surface-under: var(--co-void) !important;
+  --color-background-panel: rgba(12, 19, 46, 0.72) !important;
+  --settings-surface-background: rgba(12, 19, 46, 0.74) !important;
+  --color-background-primary: rgba(11, 17, 42, 0.78) !important;
+  --color-background-secondary: rgba(14, 22, 52, 0.72) !important;
+  --color-background-tertiary: rgba(18, 28, 64, 0.78) !important;
+  --color-background-control: rgba(20, 31, 70, 0.76) !important;
+  --color-background-control-opaque: #141f46 !important;
+  --color-background-editor-opaque: #080e24 !important;
+  --color-background-composer-surface: var(--co-composer-glass) !important;
+  --color-background-composer-primary: var(--co-composer-glass) !important;
+  --color-background-composer-action-bar: rgba(14, 22, 52, 0.45) !important;
+  --composer-background-color: var(--co-composer-glass) !important;
+  --smoothing-background-color: transparent !important;
+  --chat-background-color: transparent !important;
+  --user-message-background-color: rgba(99, 118, 255, 0.16) !important;
+  --user-message-text-color: #f4f7ff !important;
+  --color-background-user-message: rgba(99, 118, 255, 0.16) !important;
+  --color-background-user-message-compact: rgba(99, 118, 255, 0.14) !important;
+  --color-background-home-suggestion-hover: rgba(125, 211, 252, 0.13) !important;
+  --color-background-button-secondary-hover: rgba(155, 185, 255, 0.15) !important;
+  --color-background-button-outline-hover: rgba(155, 185, 255, 0.12) !important;
+  --color-background-neutral-solid: #7dd3fc !important;
+  --color-background-neutral-solid-hover: #bae6fd !important;
+  --color-text-neutral-solid: #040917 !important;
+  --color-background-primary-solid: linear-gradient(135deg, #7dd3fc, #a78bfa) !important;
+  --color-text-primary-solid: #040814 !important;
+  --color-background-text-selection: rgba(125, 211, 252, 0.28) !important;
+  --color-background-tooltip: rgba(10, 16, 38, 0.94) !important;
+  --color-text-tooltip: #eef3ff !important;
+  --color-background-tooltip-classic: rgba(10, 16, 38, 0.94) !important;
+  --color-text-tooltip-classic: #eef3ff !important;
+
+  --app-color-background-button-primary: #7dd3fc !important;
+  --app-color-background-button-primary-hover: #a5e2fe !important;
+  --app-color-background-button-primary-active: #60c5fa !important;
+  --app-color-text-button-primary: #050a18 !important;
+  --app-color-background-button-secondary: rgba(145, 175, 255, 0.14) !important;
+  --app-color-background-button-secondary-hover: rgba(145, 175, 255, 0.22) !important;
+  --app-color-background-button-secondary-active: rgba(145, 175, 255, 0.28) !important;
+  --app-color-text-button-secondary: var(--co-text-primary) !important;
+
+  --menu-background-color: var(--co-menu-glass) !important;
+  --menu-item-background-color: rgba(125, 211, 252, 0.14) !important;
+  --menu-separator-background-color: var(--co-border-subtle) !important;
+  --dialog-backdrop-dim-background: rgba(3, 6, 18, 0.68) !important;
+  --dialog-backdrop-fade-background: rgba(8, 13, 34, 0.90) !important;
+
+  /* ── Workbench & Legacy --color-token-* Sweep ──────────────────────────── */
+  --wb-text-primary: var(--co-text-primary) !important;
+  --wb-text-secondary: var(--co-text-secondary) !important;
+  --wb-text-tertiary: var(--co-text-muted) !important;
+  --wb-surface-primary: var(--co-surface-solid) !important;
+  --wb-surface-secondary: var(--co-raised-solid) !important;
+  --wb-interactive-secondary-hover: rgba(147, 197, 253, 0.14) !important;
+  --wb-border: var(--co-border-default) !important;
+  --wb-border-hover: var(--co-border-strong) !important;
+  --wb-divider: var(--co-border-subtle) !important;
+  --wb-focus: var(--co-accent-cyan) !important;
+
+  --color-token-bg-primary: var(--co-deep) !important;
+  --color-token-bg-secondary: var(--co-surface-solid) !important;
+  --color-token-bg-tertiary: var(--co-raised-solid) !important;
+  --color-token-main-surface-primary: transparent !important;
+  --color-token-side-bar-background: var(--co-sidebar-glass) !important;
+  --color-token-foreground: var(--co-text-primary) !important;
+  --color-token-text-primary: var(--co-text-primary) !important;
+  --color-token-text-secondary: var(--co-text-secondary) !important;
+  --color-token-text-tertiary: var(--co-text-muted) !important;
+  --color-token-description-foreground: var(--co-text-secondary) !important;
+  --color-token-icon-foreground: var(--co-text-secondary) !important;
+  --color-token-input-background: rgba(11, 17, 40, 0.85) !important;
+  --color-token-input-foreground: var(--co-text-primary) !important;
+  --color-token-input-placeholder-foreground: var(--co-text-muted) !important;
+  --color-token-input-border: var(--co-border-default) !important;
+  --color-token-border: var(--co-border-default) !important;
+  --color-token-border-default: var(--co-border-default) !important;
+  --color-token-border-heavy: var(--co-border-strong) !important;
+  --color-token-border-light: var(--co-border-subtle) !important;
+  --color-token-list-hover-background: rgba(125, 211, 252, 0.12) !important;
+  --color-token-list-active-selection-background: rgba(139, 92, 246, 0.22) !important;
+  --color-token-list-active-selection-foreground: #ffffff !important;
+  --color-token-interactive-bg-secondary-hover: rgba(125, 211, 252, 0.14) !important;
+  --color-token-interactive-bg-secondary-selected: rgba(139, 92, 246, 0.22) !important;
+  --color-token-interactive-border-focus: var(--co-border-focus) !important;
+  --color-token-interactive-label-accent-default: var(--co-accent-cyan) !important;
+  --color-token-toolbar-hover-background: rgba(125, 211, 252, 0.14) !important;
+  --color-token-button-background: #7dd3fc !important;
+  --color-token-button-foreground: #050a18 !important;
+  --color-token-button-border: var(--co-border-default) !important;
+  --color-token-link: var(--co-accent-cyan) !important;
+  --color-token-text-link-foreground: var(--co-accent-cyan) !important;
+  --color-token-text-link-active-foreground: #bae6fd !important;
+  --color-token-primary: var(--co-accent-cyan) !important;
+  --color-token-focus-border: var(--co-border-focus) !important;
+  --color-token-dropdown-background: var(--co-menu-glass) !important;
+  --color-token-dropdown-border: var(--co-border-default) !important;
+  --color-token-dropdown-foreground: var(--co-text-primary) !important;
+  --color-token-menu-background: var(--co-menu-glass) !important;
+  --color-token-menu-border: var(--co-border-default) !important;
+  --color-token-checkbox-background: rgba(18, 28, 62, 0.85) !important;
+  --color-token-checkbox-border: var(--co-border-strong) !important;
+  --color-token-checkbox-foreground: var(--co-accent-cyan) !important;
+  --color-token-badge-background: rgba(125, 211, 252, 0.16) !important;
+  --color-token-badge-foreground: #e0f2fe !important;
+  --color-token-on-accent: #050a18 !important;
+  --color-token-scrollbar-slider-background: rgba(155, 185, 255, 0.22) !important;
+  --color-token-scrollbar-slider-hover-background: rgba(155, 185, 255, 0.36) !important;
+  --color-token-scrollbar-slider-active-background: rgba(125, 211, 252, 0.48) !important;
+  --color-token-text-preformat-foreground: #dbeafe !important;
+  --color-token-text-preformat-background: rgba(13, 21, 52, 0.85) !important;
+  --color-token-text-code-block-background: rgba(6, 10, 26, 0.84) !important;
+  --color-token-diff-surface: rgba(8, 13, 34, 0.82) !important;
+
+  /* ── Code & Syntax Highlighting ────────────────────────────────────────── */
+  --codeblock-background-color: rgba(6, 10, 26, 0.84) !important;
+  --color-codex-editor-cursor: var(--co-accent-cyan) !important;
+  --color-codex-editor-inline-code-background: rgba(125, 211, 252, 0.13) !important;
+  --color-codex-editor-inline-code-foreground: #dbeafe !important;
+  --color-codex-syntax-comment: #6e83b4 !important;
+  --color-codex-syntax-keyword: #d8a8ff !important;
+  --color-codex-syntax-literal: #f6ba77 !important;
+  --color-codex-syntax-string: #7ce8c6 !important;
+  --color-codex-syntax-variable: #9ec5ff !important;
+  --color-codex-syntax-attribute: #fde68a !important;
+  --color-codex-syntax-name: #7dd3fc !important;
+  --color-codex-syntax-error: #ff7b8e !important;
+
+  --scrollbar-color: rgba(155, 185, 255, 0.24) !important;
+  --elevation-composer: 0 14px 40px rgba(2, 5, 18, 0.65), 0 0 0 1px rgba(162, 192, 255, 0.18) !important;
+  --elevation-prominent: 0 16px 46px rgba(2, 5, 18, 0.72), 0 0 0 1px rgba(162, 192, 255, 0.20) !important;
+  --elevation-sidebar: 0 0 0 0.5px rgba(155, 185, 255, 0.14), 0 8px 32px rgba(2, 4, 15, 0.45) !important;
+}
+
+/* ── Cosmic Stage Backdrop (Fixed Below Native Shell, Non-Interactive) ──── */
+#cosmic-odyssey-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85% 65% at 72% 18%, rgba(56, 86, 175, 0.26) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 60% at 22% 82%, rgba(118, 62, 168, 0.22) 0%, transparent 60%),
+    linear-gradient(160deg, #030612 0%, #070c20 48%, #0a0d26 100%);
+  user-select: none;
+}
+
+#cosmic-odyssey-nebula {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  background-size: cover;
+  background-position: var(--co-focal-point, 50% 48%);
+  background-repeat: no-repeat;
+  opacity: var(--co-nebula-opacity, 0.92);
+  transform: translate3d(0, 0, 0) scale(1.045);
+  will-change: transform, opacity;
+  transition: opacity 0.45s ease;
+}
+
+/* Soft celestial glow bloom moving gently over deep space */
+#cosmic-odyssey-aurora {
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(circle at 20% 28%, rgba(96, 165, 250, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 78% 68%, rgba(246, 200, 122, 0.10) 0%, transparent 44%),
+    radial-gradient(circle at 55% 18%, rgba(167, 139, 250, 0.12) 0%, transparent 38%);
+  opacity: 0.75;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* Adaptive Readability Veil per Route */
+#cosmic-odyssey-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background 0.35s ease, opacity 0.35s ease;
+  background:
+    linear-gradient(90deg, rgba(4, 7, 20, 0.44) 0%, rgba(4, 7, 20, 0.24) 26%, rgba(5, 9, 24, 0.14) 100%),
+    linear-gradient(180deg, rgba(4, 7, 20, 0.36) 0%, rgba(4, 7, 20, 0.08) 38%, rgba(4, 7, 20, 0.38) 100%);
+}
+
+:root[data-cosmic-page="conversation"] #cosmic-odyssey-veil {
+  background:
+    linear-gradient(90deg, rgba(4, 7, 20, 0.62) 0%, rgba(5, 9, 24, 0.46) 30%, rgba(5, 9, 24, 0.38) 100%),
+    radial-gradient(ellipse at 65% 45%, rgba(6, 10, 26, 0.28) 0%, rgba(4, 7, 20, 0.56) 100%);
+}
+
+:root[data-cosmic-page="settings"] #cosmic-odyssey-veil,
+:root[data-cosmic-page="system"] #cosmic-odyssey-veil {
+  background: rgba(5, 8, 22, 0.68);
+}
+
+:root[data-cosmic-scope="home"][data-cosmic-page="conversation"] #cosmic-odyssey-nebula,
+:root[data-cosmic-scope="home"][data-cosmic-page="settings"] #cosmic-odyssey-nebula,
+:root[data-cosmic-scope="home"][data-cosmic-page="system"] #cosmic-odyssey-nebula {
+  opacity: 0.14 !important;
+}
+
+#cosmic-odyssey-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ── Root Shell Transparency & Layered Glass Materials ──────────────────── */
+:root[data-cosmic-odyssey="active"],
+:root[data-cosmic-odyssey="active"] body {
+  background: #040714 !important;
+  color: var(--co-text-primary);
+}
+
+:root[data-cosmic-odyssey="active"] #root {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+:root[data-cosmic-odyssey="active"] [data-app-shell-frame="true"],
+:root[data-cosmic-odyssey="active"] [data-app-shell-page-surface="true"] {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Top Windows Application Menu Bar (outer window chrome bar only) */
+:root[data-cosmic-odyssey="active"] header[data-app-shell-application-menu-bar="true"]:not([data-app-shell-titlebar="true"]) {
+  background: var(--co-header-glass) !important;
+  backdrop-filter: blur(18px) saturate(130%);
+  border-bottom: 1px solid var(--co-border-subtle) !important;
+  color: var(--co-text-primary) !important;
+}
+
+:root[data-cosmic-odyssey="active"] header[data-app-shell-application-menu-bar="true"] button {
+  color: var(--co-text-secondary) !important;
+}
+
+:root[data-cosmic-odyssey="active"] header[data-app-shell-application-menu-bar="true"] button:hover {
+  color: var(--co-text-primary) !important;
+  background: rgba(125, 211, 252, 0.12) !important;
+}
+
+/* Main Header inside Main Workspace */
+:root[data-cosmic-odyssey="active"] header[data-app-shell-titlebar="true"] {
+  background: transparent !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-page="conversation"] header[data-app-shell-titlebar="true"] {
+  background: rgba(5, 9, 24, 0.34) !important;
+  backdrop-filter: blur(10px);
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-page="home"] {
+  --app-shell-content-fade: transparent !important;
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-page="home"] header[data-app-shell-titlebar="true"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Left Navigation Rail & Docked Sidebar */
+:root[data-cosmic-odyssey="active"] [data-app-navigation-rail="true"] {
+  background: var(--co-rail-glass) !important;
+  backdrop-filter: blur(16px);
+  border-right: 1px solid var(--co-border-subtle) !important;
+}
+
+:root[data-cosmic-odyssey="active"] [data-sidebar-navigation-root="true"] {
+  background: var(--co-sidebar-glass) !important;
+  backdrop-filter: blur(22px) saturate(125%);
+  border-right: 1px solid var(--co-border-subtle) !important;
+}
+
+/* Active & Hover Sidebar Items (Never override hover-only button opacity!) */
+:root[data-cosmic-odyssey="active"] aside.app-shell-left-panel [aria-current="page"],
+:root[data-cosmic-odyssey="active"] aside.app-shell-left-panel [data-active="true"] {
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.16), rgba(167, 139, 250, 0.12)) !important;
+  box-shadow: inset 2px 0 0 var(--co-accent-gold), inset 0 0 0 1px rgba(162, 192, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+
+:root[data-cosmic-odyssey="active"] aside.app-shell-left-panel a:hover,
+:root[data-cosmic-odyssey="active"] aside.app-shell-left-panel .sidebar-item:hover {
+  background: rgba(125, 211, 252, 0.10) !important;
+}
+
+/* Main Workspace Card & App-Shell Surface Backing */
+:root[data-cosmic-odyssey="active"] [data-app-shell-frame][data-app-shell-page-surface="true"] [data-app-shell-surface-backing="true"] {
+  background-color: rgba(4, 8, 22, 0.14) !important;
+  transition: background-color 0.3s ease;
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-page="conversation"] [data-app-shell-frame][data-app-shell-page-surface="true"] [data-app-shell-surface-backing="true"] {
+  background-color: rgba(5, 9, 24, 0.52) !important;
+  backdrop-filter: blur(8px) saturate(116%);
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-scope="home"][data-cosmic-page="conversation"] [data-app-shell-frame][data-app-shell-page-surface="true"] [data-app-shell-surface-backing="true"] {
+  background-color: rgba(6, 10, 26, 0.80) !important;
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-page="settings"] [data-app-shell-frame][data-app-shell-page-surface="true"] [data-app-shell-surface-backing="true"],
+:root[data-cosmic-odyssey="active"][data-cosmic-page="system"] [data-app-shell-frame][data-app-shell-page-surface="true"] [data-app-shell-surface-backing="true"] {
+  background-color: rgba(6, 10, 26, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+:root[data-cosmic-odyssey="active"] [data-app-shell-frame][data-app-shell-page-surface="true"] [data-app-shell-surface-backing="true"]::after {
+  box-shadow:
+    inset 0 0 0 1px rgba(155, 185, 255, 0.14),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+:root[data-cosmic-odyssey="active"] main[data-app-shell-main-surface] {
+  background-color: transparent !important;
+  color: var(--co-text-primary);
+}
+
+/* Kill opaque white top/bottom fades in main workspace */
+:root[data-cosmic-odyssey="active"] main[data-app-shell-main-surface] [class*="from-surface"],
+:root[data-cosmic-odyssey="active"] main[data-app-shell-main-surface] [class*="to-surface"],
+:root[data-cosmic-odyssey="active"] main[data-app-shell-main-surface] [class*="via-surface"] {
+  --tw-gradient-from: rgba(5, 9, 24, 0.65) !important;
+  --tw-gradient-to: transparent !important;
+  --tw-gradient-via: rgba(5, 9, 24, 0.30) !important;
+}
+
+/* ── Home Hero & Empty State Atmosphere ─────────────────────────────────── */
+:root[data-cosmic-odyssey="active"][data-cosmic-page="home"] main[data-app-shell-main-surface] [data-testid="home-icon"] {
+  opacity: 0.78 !important;
+  color: #e0f2fe !important;
+  filter:
+    drop-shadow(0 0 14px rgba(125, 211, 252, 0.42))
+    drop-shadow(0 0 34px rgba(167, 139, 250, 0.28));
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-page="home"] main[data-app-shell-main-surface] [data-testid="home-icon"]:hover {
+  opacity: 0.94 !important;
+}
+
+:root[data-cosmic-odyssey="active"][data-cosmic-page="home"] main[data-app-shell-main-surface] h1,
+:root[data-cosmic-odyssey="active"][data-cosmic-page="home"] main[data-app-shell-main-surface] h2,
+:root[data-cosmic-odyssey="active"][data-cosmic-page="home"] main[data-app-shell-main-surface] [class*="heading"] {
+  color: #f8fafc !important;
+  text-shadow: 0 2px 24px rgba(3, 6, 18, 0.92), 0 0 40px rgba(125, 211, 252, 0.26);
+}
+
+/* ── Composer Frosted Celestial Glass (Respects Native Corner Geometry) ─── */
+:root[data-cosmic-odyssey="active"]:not([data-cosmic-page="conversation"]) [class*="ComposerLayoutBody"],
+:root[data-cosmic-odyssey="active"][data-cosmic-page="conversation"] [class*="ComposerLayoutRoot"] {
+  background: var(--co-composer-glass) !important;
+  border-radius: var(--composer-radius, 22px) !important;
+  backdrop-filter: blur(22px) saturate(135%) !important;
+  border: 1px solid rgba(162, 192, 255, 0.22) !important;
+  box-shadow:
+    0 14px 42px rgba(2, 5, 18, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 32px rgba(125, 211, 252, 0.09) !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease !important;
+}
+
+:root[data-cosmic-odyssey="active"]:not([data-cosmic-page="conversation"]) [class*="ComposerLayoutRoot"]:focus-within [class*="ComposerLayoutBody"],
+:root[data-cosmic-odyssey="active"][data-cosmic-page="conversation"] [class*="ComposerLayoutRoot"]:focus-within {
+  border-color: rgba(125, 211, 252, 0.50) !important;
+  box-shadow:
+    0 16px 48px rgba(2, 5, 18, 0.72),
+    0 0 0 1px rgba(125, 211, 252, 0.22),
+    0 0 38px rgba(125, 211, 252, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13) !important;
+}
+
+/* Keep the non-card wrapper completely transparent without square outline */
+:root[data-cosmic-odyssey="active"]:not([data-cosmic-page="conversation"]) [class*="ComposerLayoutRoot"],
+:root[data-cosmic-odyssey="active"][data-cosmic-page="conversation"] [class*="ComposerLayoutBody"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Attached workspace / computer capsule sitting smoothly atop composer */
+:root[data-cosmic-odyssey="active"] [class*="attached-"] > [class*="item-"] {
+  background: rgba(11, 17, 42, 0.62) !important;
+  backdrop-filter: blur(16px) saturate(125%);
+  border: 1px solid rgba(162, 192, 255, 0.14) !important;
+  border-bottom: none !important;
+}
+
+:root[data-cosmic-odyssey="active"] .composer-attachment-surface {
+  border-color: var(--co-border-subtle) !important;
+}
+
+/* Brighten composer placeholder for dark starlight backdrop */
+:root[data-cosmic-odyssey="active"] .ProseMirror p.placeholder::before,
+:root[data-cosmic-odyssey="active"] [class*="before:composer-placeholder"]::before {
+  color: rgba(206, 222, 255, 0.72) !important;
+  opacity: 1 !important;
+}
+
+/* Send button cosmic highlight when enabled */
+:root[data-cosmic-odyssey="active"] [class*="ComposerLayoutRoot"] button[aria-label*="发送"]:not(:disabled),
+:root[data-cosmic-odyssey="active"] [class*="ComposerLayoutRoot"] button[aria-label*="Send"]:not(:disabled) {
+  background: linear-gradient(135deg, #7dd3fc 0%, #a78bfa 60%, #f6c87a 100%) !important;
+  color: #050919 !important;
+  box-shadow: 0 0 18px rgba(125, 211, 252, 0.35) !important;
+}
+
+/* ── Conversation Messages, Code Blocks, Cards & Diffs ──────────────────── */
+:root[data-cosmic-odyssey="active"] [data-markdown-text-tone="user-message"] {
+  color: #f4f7ff !important;
+}
+
+:root[data-cosmic-odyssey="active"] [data-markdown-text-style="assistant-message"] {
+  color: #e9effe !important;
+}
+
+:root[data-cosmic-odyssey="active"] main pre {
+  background: rgba(5, 9, 24, 0.86) !important;
+  border: 1px solid rgba(155, 185, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+:root[data-cosmic-odyssey="active"] main :not(pre) > code {
+  background: rgba(125, 211, 252, 0.13) !important;
+  color: #bae6fd !important;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+}
+
+/* ── Menus, Dropdowns, Popovers, Dialogs & Settings ─────────────────────── */
+:root[data-cosmic-odyssey="active"] [role="menu"],
+:root[data-cosmic-odyssey="active"] [role="listbox"],
+:root[data-cosmic-odyssey="active"] [role="dialog"] > div,
+:root[data-cosmic-odyssey="active"] [data-radix-popper-content-wrapper] > div {
+  background-color: var(--co-menu-glass) !important;
+  border-color: var(--co-border-default) !important;
+  color: var(--co-text-primary) !important;
+  backdrop-filter: blur(22px) saturate(135%) !important;
+  box-shadow: 0 18px 46px rgba(2, 4, 16, 0.72), 0 0 0 1px rgba(162, 192, 255, 0.16) !important;
+}
+
+:root[data-cosmic-odyssey="active"] [data-settings-panel] [style*="--settings-surface-background"],
+:root[data-cosmic-odyssey="active"] main [style*="--settings-surface-background"] {
+  background-color: rgba(13, 20, 48, 0.74) !important;
+  border: 1px solid rgba(162, 192, 255, 0.14) !important;
+  backdrop-filter: blur(14px);
+}
+
+/* ── Terminal (xterm.js) ────────────────────────────────────────────────── */
+:root[data-cosmic-odyssey="active"] [data-codex-terminal="true"] {
+  --vscode-terminal-background: #060a18 !important;
+  --vscode-terminal-foreground: #e6eeff !important;
+  --color-background-panel: #060a18 !important;
+  --color-background-editor-opaque: #060a18 !important;
+  background: #060a18 !important;
+  color: #e6eeff !important;
+}
+
+:root[data-cosmic-odyssey="active"] .xterm,
+:root[data-cosmic-odyssey="active"] .xterm-viewport,
+:root[data-cosmic-odyssey="active"] .xterm-screen {
+  background-color: #060a18 !important;
+  color: #e6eeff !important;
+}
+
+/* ── Scrollbars & Selection ─────────────────────────────────────────────── */
+:root[data-cosmic-odyssey="active"] ::selection {
+  background: rgba(125, 211, 252, 0.30);
+  color: #ffffff;
+}
+
+:root[data-cosmic-odyssey="active"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:root[data-cosmic-odyssey="active"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:root[data-cosmic-odyssey="active"] ::-webkit-scrollbar-thumb {
+  background: rgba(155, 185, 255, 0.22);
+  border-radius: 9999px;
+}
+
+:root[data-cosmic-odyssey="active"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(125, 211, 252, 0.42);
+}
+
+/* ── Quick Cosmic Control Overlay (Opened only on Alt+Shift+C) ──────────── */
+#cosmic-odyssey-popover {
+  position: fixed;
+  top: 96px;
+  right: 20px;
+  z-index: 2147480500;
+  width: 310px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(9, 14, 34, 0.92);
+  backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(155, 185, 255, 0.26);
+  box-shadow: 0 20px 54px rgba(1, 4, 16, 0.80), 0 0 32px rgba(125, 211, 252, 0.14);
+  color: #eef3ff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  display: none;
+}
+
+#cosmic-odyssey-popover[data-open="true"] {
+  display: block;
+}
+
+#cosmic-odyssey-popover .co-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #f8fafc;
+}
+
+#cosmic-odyssey-popover .co-pop-sub {
+  font-size: 11px;
+  color: #93a8d8;
+  margin: 10px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+#cosmic-odyssey-popover .co-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+#cosmic-odyssey-popover button {
+  cursor: pointer;
+  border: 1px solid rgba(155, 185, 255, 0.20);
+  background: rgba(18, 28, 62, 0.70);
+  color: #dce6ff;
+  border-radius: 9px;
+  padding: 6px 8px;
+  font-size: 12px;
+  text-align: left;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+#cosmic-odyssey-popover button:hover {
+  background: rgba(125, 211, 252, 0.16);
+  border-color: rgba(125, 211, 252, 0.42);
+}
+
+#cosmic-odyssey-popover button[data-active="true"] {
+  background: rgba(125, 211, 252, 0.22);
+  border-color: #7dd3fc;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(125, 211, 252, 0.22);
+}
+
+#cosmic-odyssey-popover .co-pop-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+#cosmic-odyssey-popover .co-pop-actions button {
+  flex: 1;
+  text-align: center;
+}
+
+/* ── Reduced Motion Guard ───────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  #cosmic-odyssey-nebula {
+    transform: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

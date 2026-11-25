@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "cosmic-odyssey",
+  "name": "Cosmic Odyssey · 星际漫游",
+  "version": "1.0.1",
+  "description": "Deep-space cosmic nebula, living starfield, spatial parallax, and gravitational ripple theme for Codex Desktop powered by NASA JWST & Hubble imagery.",
+  "author": "Cosmic Odyssey Custom Theme",
+  "targetApp": {
+    "packageFamilyName": "OpenAI.Codex_2p2nqsd0c76g0",
+    "testedVersion": "26.1120.6357.0",
+    "testedAppBuild": "30866",
+    "testedAppVersion": "26.1120.50957",
+    "cdpPorts": [
+      9335,
+      9229,
+      9222
+    ]
+  },
+  "config": {
+    "enabled": true,
+    "activeBackground": "carina-cliffs",
+    "backgroundScope": "workspace",
+    "intensity": "balanced",
+    "parallax": true,
+    "shootingStars": true,
+    "gravityRipples": true,
+    "autoCompatGuard": true
+  },
+  "backgrounds": [
+    {
+      "slug": "carina-cliffs",
+      "name": "Carina Nebula · Cosmic Cliffs",
+      "file": "assets/backgrounds/carina-cliffs.webp",
+      "nasaId": "carina_nebula",
+      "focalPoint": "50% 48%"
+    },
+    {
+      "slug": "lagoon-storm",
+      "name": "Lagoon Nebula · Cosmic Storm",
+      "file": "assets/backgrounds/lagoon-storm.webp",
+      "nasaId": "GSFC_20171208_Archive_e000226",
+      "focalPoint": "52% 48%"
+    },
+    {
+      "slug": "mystic-mountain",
+      "name": "Mystic Mountain · Infrared Pillars",
+      "file": "assets/backgrounds/mystic-mountain.webp",
+      "nasaId": "GSFC_20171208_Archive_e002058",
+      "focalPoint": "46% 38%"
+    },
+    {
+      "slug": "orion-infrared",
+      "name": "Orion Nebula · Infrared Caverns",
+      "file": "assets/backgrounds/orion-infrared.webp",
+      "nasaId": "PIA25434",
+      "focalPoint": "50% 50%"
+    }
+  ]
+}
