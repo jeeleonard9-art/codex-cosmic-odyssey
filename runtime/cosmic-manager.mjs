@@ -1,77 +1,117 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { fileURLToPath } from 'node:url';
 
 import {
   appendCompatLog,
   ensureBaselineBackup,
+  getCodexPackageInfo,
   verifyLiveDomContract,
   verifyPostInjectHealth,
   verifyStaticCompatibility,
 } from './compat-check.mjs';
+import {
+  ROOT_DIR,
+  STATE_PATH,
+  WATCHER_PID_PATH,
+  assertSupportedNode,
+  cliHelpText,
+  compileRunnerScript,
+  isDirectRun,
+  parsePort,
+  preferredPorts,
+  readManifest,
+  selectCodexPageTargets,
+  VALID_INTENSITIES,
+  VALID_SCOPES,
+  writeManifest,
+} from './theme-lib.mjs';
 
 const execFileAsync = promisify(execFile);
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '..');
-const MANIFEST_PATH = path.join(ROOT_DIR, 'manifest.json');
-const CSS_PATH = path.join(ROOT_DIR, 'theme', 'cosmic-odyssey.css');
-const RUNTIME_JS_PATH = path.join(ROOT_DIR, 'theme', 'cosmic-odyssey-runtime.js');
-const STATE_PATH = path.join(ROOT_DIR, 'logs', 'runtime-state.json');
-
-const DEFAULT_PORTS = [9335, 9229, 9222];
+const CDP_CALL_TIMEOUT_MS = 15_000;
+const CDP_CONNECT_TIMEOUT_MS = 5_000;
+const CODEX_PROCESS_NAMES = ['ChatGPT.exe', 'chatgpt-desktop.exe'];
 
 class CdpClient {
   constructor(socket) {
     this.socket = socket;
     this.nextId = 1;
     this.pending = new Map();
+    this.closed = false;
     socket.onmessage = (event) => {
-      const msg = JSON.parse(String(event.data));
+      let msg;
+      try {
+        msg = JSON.parse(String(event.data));
+      } catch {
+        return;
+      }
       if (!msg.id) return;
       const waiter = this.pending.get(msg.id);
       if (!waiter) return;
       this.pending.delete(msg.id);
+      clearTimeout(waiter.timer);
       if (msg.error) waiter.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
       else waiter.resolve(msg.result || {});
     };
-    socket.onerror = () => {
-      for (const w of this.pending.values()) w.reject(new Error('CDP WebSocket error'));
+    const failPending = (reason) => {
+      for (const w of this.pending.values()) {
+        clearTimeout(w.timer);
+        w.reject(new Error(reason));
+      }
       this.pending.clear();
+    };
+    socket.onerror = () => failPending('CDP WebSocket error');
+    socket.onclose = () => {
+      this.closed = true;
+      failPending('CDP WebSocket closed');
     };
   }
 
   static async connect(wsUrl) {
     const socket = new WebSocket(wsUrl);
     await new Promise((resolve, reject) => {
-      socket.onopen = () => resolve();
-      socket.onerror = () => reject(new Error(`Cannot connect to ${wsUrl}`));
+      const timer = setTimeout(() => {
+        try { socket.close(); } catch {}
+        reject(new Error(`Timed out connecting to ${wsUrl}`));
+      }, CDP_CONNECT_TIMEOUT_MS);
+      socket.onopen = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      socket.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error(`Cannot connect to ${wsUrl}`));
+      };
     });
     return new CdpClient(socket);
   }
 
   call(method, params = {}) {
+    if (this.closed) return Promise.reject(new Error('CDP WebSocket closed'));
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.socket.send(JSON.stringify({ id, method, params }));
+      const timer = setTimeout(() => {
+        if (!this.pending.has(id)) return;
+        this.pending.delete(id);
+        reject(new Error(`CDP call timed out: ${method}`));
+      }, CDP_CALL_TIMEOUT_MS);
+      this.pending.set(id, { resolve, reject, timer });
+      try {
+        this.socket.send(JSON.stringify({ id, method, params }));
+      } catch (err) {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        reject(err);
+      }
     });
   }
 
   close() {
+    this.closed = true;
     try { this.socket.close(); } catch {}
   }
-}
-
-async function readManifest() {
-  return JSON.parse(await fs.readFile(MANIFEST_PATH, 'utf8'));
-}
-
-async function writeManifest(manifest) {
-  await fs.writeFile(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 }
 
 async function readRuntimeState() {
@@ -92,14 +132,16 @@ async function targetsAt(port) {
     const res = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(700) });
     if (!res.ok) return [];
     const list = await res.json();
-    return list.filter((t) => t.type === 'page' && t.url?.startsWith('app://'));
+    return selectCodexPageTargets(list);
   } catch {
     return [];
   }
 }
 
-async function findLiveTargets(preferredPorts = DEFAULT_PORTS) {
-  for (const port of [...new Set(preferredPorts)]) {
+async function findLiveTargets(preferred = null) {
+  const manifest = await readManifest().catch(() => null);
+  const ports = preferredPorts(manifest, preferred || []);
+  for (const port of ports) {
     const targets = await targetsAt(port);
     if (targets.length > 0) return { port, targets };
   }
@@ -113,7 +155,12 @@ async function detectCodexLauncher() {
     path.join(local, 'Programs', 'Codex', 'Codex.exe'),
     path.join(local, 'Programs', 'ChatGPT', 'ChatGPT.exe'),
   ];
+  const pkg = await getCodexPackageInfo();
+  if (pkg?.InstallLocation) {
+    candidates.push(path.join(pkg.InstallLocation, 'app', 'ChatGPT.exe'));
+  }
   for (const c of candidates) {
+    if (!c) continue;
     try {
       await fs.access(c);
       return c;
@@ -123,16 +170,16 @@ async function detectCodexLauncher() {
 }
 
 async function isCodexProcessRunning() {
-  try {
-    const { stdout } = await execFileAsync('tasklist', ['/FI', 'IMAGENAME eq ChatGPT.exe']);
-    return stdout.toLowerCase().includes('chatgpt.exe');
-  } catch {
-    return false;
+  for (const image of CODEX_PROCESS_NAMES) {
+    try {
+      const { stdout } = await execFileAsync('tasklist', ['/FI', `IMAGENAME eq ${image}`]);
+      if (stdout.toLowerCase().includes(image.toLowerCase())) return true;
+    } catch {}
   }
+  return false;
 }
 
 async function quitCodexGracefully() {
-  // Prefer native Electron Browser.close via CDP if debuggable so windows/session flush cleanly
   const existing = await findLiveTargets();
   if (existing?.targets?.[0]) {
     try {
@@ -141,7 +188,9 @@ async function quitCodexGracefully() {
       client.close();
     } catch {}
   } else {
-    await execFileAsync('taskkill', ['/IM', 'ChatGPT.exe']).catch(() => undefined);
+    for (const image of CODEX_PROCESS_NAMES) {
+      await execFileAsync('taskkill', ['/IM', image]).catch(() => undefined);
+    }
   }
 
   const softDeadline = Date.now() + 4_000;
@@ -150,8 +199,9 @@ async function quitCodexGracefully() {
     await new Promise((r) => setTimeout(r, 250));
   }
 
-  // Fallback for Windows Electron tray/background processes that ignore soft WM_CLOSE
-  await execFileAsync('taskkill', ['/F', '/T', '/IM', 'ChatGPT.exe']).catch(() => undefined);
+  for (const image of CODEX_PROCESS_NAMES) {
+    await execFileAsync('taskkill', ['/F', '/T', '/IM', image]).catch(() => undefined);
+  }
   const hardDeadline = Date.now() + 12_000;
   while (Date.now() < hardDeadline) {
     if (!(await isCodexProcessRunning())) return;
@@ -161,9 +211,8 @@ async function quitCodexGracefully() {
 }
 
 async function launchCodexWithCdp(port = 9335, forceRelaunch = false) {
-  const existing = await findLiveTargets([port, ...DEFAULT_PORTS]);
+  const existing = await findLiveTargets([port]);
   if (existing && !forceRelaunch) {
-    // Re-trigger Electron second-instance activation so minimized/tray windows restore & focus
     try {
       const exe = await detectCodexLauncher();
       const act = spawn(exe, ['--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${existing.port}`], {
@@ -187,40 +236,23 @@ async function launchCodexWithCdp(port = 9335, forceRelaunch = false) {
 
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
-    const found = await findLiveTargets([port, ...DEFAULT_PORTS]);
+    const found = await findLiveTargets([port]);
     if (found) return found;
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error(`Codex launched from ${exe} but did not open CDP on port ${port} within 30s.`);
+  throw new Error(
+    `Codex launched from ${exe} but did not open CDP on port ${port} within 30s. ` +
+      'If Codex was already running without debugging, quit it fully and launch again from the Cosmic Odyssey shortcut.',
+  );
 }
 
-async function compileRunnerScript(manifest, forceConfig = false) {
-  const css = await fs.readFile(CSS_PATH, 'utf8');
-  const runtimeRaw = (await fs.readFile(RUNTIME_JS_PATH, 'utf8')).trim();
-  const backgrounds = [];
-  for (const bg of manifest.backgrounds) {
-    const filePath = path.join(ROOT_DIR, bg.file);
-    const bytes = await fs.readFile(filePath);
-    const ext = path.extname(filePath).toLowerCase();
-    const mime = ext === '.webp' ? 'image/webp' : ext === '.png' ? 'image/png' : 'image/jpeg';
-    backgrounds.push({
-      slug: bg.slug,
-      name: bg.name,
-      focalPoint: bg.focalPoint || '50% 48%',
-      dataUrl: `data:${mime};base64,${bytes.toString('base64')}`,
-    });
+async function withTargetClient(target, fn) {
+  const client = await CdpClient.connect(target.webSocketDebuggerUrl);
+  try {
+    return await fn(client);
+  } finally {
+    client.close();
   }
-  const payloadObj = {
-    version: manifest.version,
-    css,
-    config: manifest.config,
-    backgrounds,
-    forceConfig,
-  };
-  const marker = '})();';
-  const idx = runtimeRaw.lastIndexOf(marker);
-  if (idx === -1) throw new Error('Invalid runtime script wrapper');
-  return `${runtimeRaw.slice(0, idx)}})(${JSON.stringify(payloadObj)});`;
 }
 
 async function restoreNative(options = {}) {
@@ -230,29 +262,36 @@ async function restoreNative(options = {}) {
     await writeManifest(manifest);
   }
   const state = await readRuntimeState();
-  const found = await findLiveTargets(state?.port ? [state.port, ...DEFAULT_PORTS] : DEFAULT_PORTS);
+  const found = await findLiveTargets(state?.port ? [state.port] : []);
   let restoredPages = 0;
+  const errors = [];
   if (found) {
     for (const target of found.targets) {
-      const client = await CdpClient.connect(target.webSocketDebuggerUrl);
       try {
-        for (const reg of state?.registrations || []) {
-          if (reg.targetId === target.id) {
-            await client.call('Page.removeScriptToEvaluateOnNewDocument', { identifier: reg.identifier }).catch(() => undefined);
+        await withTargetClient(target, async (client) => {
+          for (const reg of state?.registrations || []) {
+            if (reg.targetId === target.id) {
+              await client.call('Page.removeScriptToEvaluateOnNewDocument', { identifier: reg.identifier }).catch(() => undefined);
+            }
           }
-        }
-        await client.call('Runtime.evaluate', {
-          expression: `if (typeof globalThis.__COSMIC_ODYSSEY_RESTORE__ === 'function') globalThis.__COSMIC_ODYSSEY_RESTORE__(${JSON.stringify(options.reason || '')});`,
-          awaitPromise: true,
+          await client.call('Runtime.evaluate', {
+            expression: `if (typeof globalThis.__COSMIC_ODYSSEY_RESTORE__ === 'function') globalThis.__COSMIC_ODYSSEY_RESTORE__(${JSON.stringify(options.reason || '')});`,
+            awaitPromise: true,
+          });
         });
         restoredPages += 1;
-      } finally {
-        client.close();
+      } catch (err) {
+        errors.push({ targetId: target.id, error: err.message });
       }
     }
   }
-  await writeRuntimeState({ active: false, restoredAt: new Date().toISOString(), reason: options.reason || null });
-  return { status: 'restored', restoredPages, enabled: manifest.config.enabled };
+  await writeRuntimeState({
+    active: false,
+    restoredAt: new Date().toISOString(),
+    reason: options.reason || null,
+    restoreErrors: errors.length ? errors : undefined,
+  });
+  return { status: 'restored', restoredPages, enabled: manifest.config.enabled, errors };
 }
 
 async function applyTheme({ launch = false, relaunch = false, port = 9335, forceConfig = false } = {}) {
@@ -269,7 +308,7 @@ async function applyTheme({ launch = false, relaunch = false, port = 9335, force
     throw new Error(`Compatibility check failed: ${staticCompat.errors.join('; ')}`);
   }
 
-  let found = await findLiveTargets([port, ...DEFAULT_PORTS]);
+  let found = await findLiveTargets([port]);
   if ((!found || relaunch) && launch) {
     found = await launchCodexWithCdp(port, relaunch);
   }
@@ -277,32 +316,48 @@ async function applyTheme({ launch = false, relaunch = false, port = 9335, force
     throw new Error('No running debuggable Codex instance found. Run with --launch or start via Cosmic Odyssey launcher.');
   }
 
-  // Verify live DOM contract before injecting (allowing cold-boot React hydration up to 10s)
+  const injectable = [];
   for (const target of found.targets) {
-    const client = await CdpClient.connect(target.webSocketDebuggerUrl);
     try {
-      const domCheck = await verifyLiveDomContract((m, p) => client.call(m, p), { waitMs: 10_000 });
+      const domCheck = await withTargetClient(target, (client) =>
+        verifyLiveDomContract((m, p) => client.call(m, p), { waitMs: 10_000 }),
+      );
       if (!domCheck.ok) {
-        await appendCompatLog(ROOT_DIR, 'ERROR', 'Live DOM contract mismatch; refusing injection', domCheck);
-        if (manifest.config.autoCompatGuard) {
-          manifest.config.enabled = false;
-          await writeManifest(manifest);
-          await restoreNative({ reason: 'DOM structure changed in new Codex version' });
-        }
-        throw new Error(`Live DOM contract failed: ${JSON.stringify(domCheck)}`);
+        await appendCompatLog(ROOT_DIR, 'WARN', 'Skipping page that failed the live DOM contract', {
+          targetId: target.id,
+          url: target.url,
+          title: target.title,
+          domCheck,
+        });
+        continue;
       }
-    } finally {
-      client.close();
+      injectable.push(target);
+    } catch (err) {
+      await appendCompatLog(ROOT_DIR, 'WARN', 'Skipping page that could not be probed', {
+        targetId: target.id,
+        error: err.message,
+      });
     }
   }
 
+  if (injectable.length === 0) {
+    await appendCompatLog(ROOT_DIR, 'ERROR', 'Live DOM contract mismatch; refusing injection', {
+      pages: found.targets.map((t) => ({ id: t.id, url: t.url, title: t.title })),
+    });
+    if (manifest.config.autoCompatGuard) {
+      manifest.config.enabled = false;
+      await writeManifest(manifest);
+      await restoreNative({ reason: 'DOM structure changed in new Codex version' });
+    }
+    throw new Error('Live DOM contract failed: no Codex workspace page matched the expected shell.');
+  }
+
   const prevState = await readRuntimeState();
-  const scriptSource = await compileRunnerScript(manifest, forceConfig);
+  const scriptSource = await compileRunnerScript(manifest, { forceConfig });
   const registrations = [];
 
-  for (const target of found.targets) {
-    const client = await CdpClient.connect(target.webSocketDebuggerUrl);
-    try {
+  for (const target of injectable) {
+    await withTargetClient(target, async (client) => {
       for (const reg of prevState?.registrations || []) {
         if (reg.targetId === target.id) {
           await client.call('Page.removeScriptToEvaluateOnNewDocument', { identifier: reg.identifier }).catch(() => undefined);
@@ -318,26 +373,18 @@ async function applyTheme({ launch = false, relaunch = false, port = 9335, force
         throw new Error(`Renderer injection exception: ${evRes.exceptionDetails.exception?.description || evRes.exceptionDetails.text}`);
       }
       registrations.push({ targetId: target.id, identifier: reg.identifier });
-    } finally {
-      client.close();
-    }
+    });
   }
 
-  // Wait briefly for CSS cascade, then run post-injection health check
   await new Promise((r) => setTimeout(r, 900));
   const healthResults = [];
-  for (const target of found.targets) {
-    const client = await CdpClient.connect(target.webSocketDebuggerUrl);
-    try {
-      const h = await verifyPostInjectHealth((m, p) => client.call(m, p));
-      healthResults.push({ targetId: target.id, ...h });
-      if (!h.ok && manifest.config.autoCompatGuard) {
-        await appendCompatLog(ROOT_DIR, 'ERROR', 'Post-injection health check failed; auto-restoring native UI', h);
-        await restoreNative({ disableInManifest: true, reason: 'Post-injection readability/layout check failed' });
-        throw new Error(`Auto-recovery triggered: post-injection check failed (${JSON.stringify(h)})`);
-      }
-    } finally {
-      client.close();
+  for (const target of injectable) {
+    const h = await withTargetClient(target, (client) => verifyPostInjectHealth((m, p) => client.call(m, p)));
+    healthResults.push({ targetId: target.id, ...h });
+    if (!h.ok && manifest.config.autoCompatGuard) {
+      await appendCompatLog(ROOT_DIR, 'ERROR', 'Post-injection health check failed; auto-restoring native UI', h);
+      await restoreNative({ disableInManifest: true, reason: 'Post-injection readability/layout check failed' });
+      throw new Error(`Auto-recovery triggered: post-injection check failed (${JSON.stringify(h)})`);
     }
   }
 
@@ -382,21 +429,23 @@ async function getStatus() {
   const pages = [];
   if (found) {
     for (const t of found.targets) {
-      const client = await CdpClient.connect(t.webSocketDebuggerUrl);
       try {
-        const ev = await client.call('Runtime.evaluate', {
-          expression: `JSON.stringify({
+        const parsed = await withTargetClient(t, async (client) => {
+          const ev = await client.call('Runtime.evaluate', {
+            expression: `JSON.stringify({
             theme: document.documentElement.dataset.cosmicOdyssey || null,
             page: document.documentElement.dataset.cosmicPage || null,
             scope: document.documentElement.dataset.cosmicScope || null,
             intensity: document.documentElement.dataset.cosmicIntensity || null,
             hasStage: !!document.getElementById('cosmic-odyssey-stage')
           })`,
-          returnByValue: true,
+            returnByValue: true,
+          });
+          return JSON.parse(ev.result.value);
         });
-        pages.push({ targetId: t.id, title: t.title, ...JSON.parse(ev.result.value) });
-      } finally {
-        client.close();
+        pages.push({ targetId: t.id, title: t.title, url: t.url, ...parsed });
+      } catch (err) {
+        pages.push({ targetId: t.id, title: t.title, url: t.url, error: err.message });
       }
     }
   }
@@ -409,13 +458,33 @@ async function getStatus() {
     appVersion: staticCompat.asar?.appVersion || null,
     compatOk: staticCompat.compatible,
     compatWarnings: staticCompat.warnings,
+    compatErrors: staticCompat.errors,
     cdpPort: found?.port || null,
     livePages: pages,
     stateFile: STATE_PATH,
   };
 }
 
+async function writeWatcherPid() {
+  await fs.mkdir(path.dirname(WATCHER_PID_PATH), { recursive: true });
+  await fs.writeFile(WATCHER_PID_PATH, `${process.pid}\n`, 'utf8');
+}
+
+async function clearWatcherPid() {
+  try {
+    const current = (await fs.readFile(WATCHER_PID_PATH, 'utf8')).trim();
+    if (current === String(process.pid)) await fs.unlink(WATCHER_PID_PATH);
+  } catch {}
+}
+
 async function watchLoop() {
+  await writeWatcherPid();
+  const stop = async () => {
+    await clearWatcherPid();
+    process.exit(0);
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
   await appendCompatLog(ROOT_DIR, 'INFO', 'Cosmic Odyssey Watcher started');
   while (true) {
     try {
@@ -425,18 +494,22 @@ async function watchLoop() {
         if (found) {
           let needsInject = false;
           for (const t of found.targets) {
-            const client = await CdpClient.connect(t.webSocketDebuggerUrl);
             try {
-              const ev = await client.call('Runtime.evaluate', {
-                expression: `JSON.stringify({ theme: document.documentElement.dataset.cosmicOdyssey || '', paused: Boolean(globalThis.__COSMIC_ODYSSEY_USER_PAUSED__) })`,
-                returnByValue: true,
+              const st = await withTargetClient(t, async (client) => {
+                const ev = await client.call('Runtime.evaluate', {
+                  expression: `JSON.stringify({ theme: document.documentElement.dataset.cosmicOdyssey || '', paused: Boolean(globalThis.__COSMIC_ODYSSEY_USER_PAUSED__) })`,
+                  returnByValue: true,
+                });
+                return JSON.parse(ev.result?.value || '{}');
               });
-              const st = JSON.parse(ev.result?.value || '{}');
               if (st.theme !== 'active' && !st.paused) {
                 needsInject = true;
               }
-            } finally {
-              client.close();
+            } catch (err) {
+              await appendCompatLog(ROOT_DIR, 'WARN', 'Watcher could not probe a Codex page', {
+                targetId: t.id,
+                error: err.message,
+              });
             }
           }
           if (needsInject) {
@@ -449,26 +522,75 @@ async function watchLoop() {
           }
         }
       }
-    } catch {}
+    } catch (err) {
+      await appendCompatLog(ROOT_DIR, 'WARN', 'Watcher loop error', { error: err?.message || String(err) }).catch(() => undefined);
+    }
     await new Promise((r) => setTimeout(r, 2500));
   }
 }
 
+function parseCli(argv) {
+  const args = [...argv];
+  const flags = new Set();
+  const positionals = [];
+  let port = 9335;
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
+    if (token === '--help' || token === '-h') flags.add('help');
+    else if (token === '--launch') flags.add('launch');
+    else if (token === '--relaunch') flags.add('relaunch');
+    else if (token === '--port') {
+      port = parsePort(args[i + 1]);
+      i += 1;
+    } else if (token.startsWith('--port=')) {
+      port = parsePort(token.slice('--port='.length));
+    } else if (token.startsWith('-')) {
+      throw new Error(`Unknown option: ${token}`);
+    } else {
+      positionals.push(token);
+    }
+  }
+  return { flags, positionals, port };
+}
+
+async function applyLiveOrNote(live, payload) {
+  if (live) {
+    console.log(JSON.stringify(await applyTheme({ port: live.port, forceConfig: true }), null, 2));
+  } else {
+    console.log(JSON.stringify(payload, null, 2));
+  }
+}
+
 async function main() {
-  const args = process.argv.slice(2);
-  const cmd = args.shift() || 'status';
-  const hasFlag = (f) => args.includes(f);
-  const portIdx = args.indexOf('--port');
-  const port = portIdx !== -1 ? Number(args[portIdx + 1]) : 9335;
+  assertSupportedNode();
+  const raw = process.argv.slice(2);
+  if (raw.length === 0) {
+    console.log(JSON.stringify(await getStatus(), null, 2));
+    return;
+  }
+  const cmd = raw[0];
+  if (cmd === 'help' || cmd === '--help' || cmd === '-h') {
+    console.log(cliHelpText());
+    return;
+  }
+  const { flags, positionals, port } = parseCli(raw.slice(1));
+  if (flags.has('help')) {
+    console.log(cliHelpText());
+    return;
+  }
 
   if (cmd === 'enable' || cmd === 'apply') {
-    console.log(JSON.stringify(await applyTheme({ launch: hasFlag('--launch'), relaunch: hasFlag('--relaunch'), port }), null, 2));
+    console.log(JSON.stringify(await applyTheme({
+      launch: flags.has('launch'),
+      relaunch: flags.has('relaunch'),
+      port,
+    }), null, 2));
   } else if (cmd === 'disable' || cmd === 'restore') {
     console.log(JSON.stringify(await restoreNative({ disableInManifest: true, reason: 'User requested restore' }), null, 2));
   } else if (cmd === 'launch') {
-    console.log(JSON.stringify(await applyTheme({ launch: true, relaunch: hasFlag('--relaunch'), port }), null, 2));
+    console.log(JSON.stringify(await applyTheme({ launch: true, relaunch: flags.has('relaunch'), port }), null, 2));
   } else if (cmd === 'bg') {
-    const slug = args[0];
+    const slug = positionals[0];
     const manifest = await readManifest();
     if (!slug || !manifest.backgrounds.some((b) => b.slug === slug)) {
       throw new Error(`Invalid background "${slug}". Valid options: ${manifest.backgrounds.map((b) => b.slug).join(', ')}`);
@@ -477,57 +599,73 @@ async function main() {
     manifest.config.enabled = true;
     await writeManifest(manifest);
     const live = await findLiveTargets();
-    if (live) {
-      console.log(JSON.stringify(await applyTheme({ port: live.port, forceConfig: true }), null, 2));
-    } else {
-      console.log(JSON.stringify({ status: 'updated', activeBackground: slug, note: 'Codex is not running; will take effect on next launch.' }, null, 2));
-    }
+    await applyLiveOrNote(live, {
+      status: 'updated',
+      activeBackground: slug,
+      note: 'Codex is not running; will take effect on next launch.',
+    });
   } else if (cmd === 'scope') {
-    const scope = args[0];
-    if (!['home', 'workspace'].includes(scope)) throw new Error('Usage: scope <home|workspace>');
+    const scope = positionals[0];
+    if (!VALID_SCOPES.includes(scope)) throw new Error('Usage: scope <home|workspace>');
     const manifest = await readManifest();
     manifest.config.backgroundScope = scope;
     await writeManifest(manifest);
     const live = await findLiveTargets();
-    if (live) console.log(JSON.stringify(await applyTheme({ port: live.port, forceConfig: true }), null, 2));
-    else console.log(JSON.stringify({ status: 'updated', backgroundScope: scope }, null, 2));
+    await applyLiveOrNote(live, { status: 'updated', backgroundScope: scope });
   } else if (cmd === 'intensity') {
-    const intensity = args[0];
-    if (!['quiet', 'balanced', 'vivid'].includes(intensity)) throw new Error('Usage: intensity <quiet|balanced|vivid>');
+    const intensity = positionals[0];
+    if (!VALID_INTENSITIES.includes(intensity)) throw new Error('Usage: intensity <quiet|balanced|vivid>');
     const manifest = await readManifest();
     manifest.config.intensity = intensity;
     await writeManifest(manifest);
     const live = await findLiveTargets();
-    if (live) console.log(JSON.stringify(await applyTheme({ port: live.port, forceConfig: true }), null, 2));
-    else console.log(JSON.stringify({ status: 'updated', intensity }, null, 2));
+    await applyLiveOrNote(live, { status: 'updated', intensity });
   } else if (cmd === 'compat') {
     const manifest = await readManifest();
     const stat = await verifyStaticCompatibility(manifest, ROOT_DIR);
     const live = await findLiveTargets();
     let dom = null;
     if (live?.targets[0]) {
-      const client = await CdpClient.connect(live.targets[0].webSocketDebuggerUrl);
       try {
-        dom = await verifyLiveDomContract((m, p) => client.call(m, p));
-      } finally {
-        client.close();
+        dom = await withTargetClient(live.targets[0], (client) =>
+          verifyLiveDomContract((m, p) => client.call(m, p)),
+        );
+      } catch (err) {
+        dom = { ok: false, error: err.message };
       }
     }
     console.log(JSON.stringify({ static: stat, liveDom: dom }, null, 2));
+    if (!stat.compatible) process.exitCode = 1;
   } else if (cmd === 'backup') {
     console.log(JSON.stringify(await ensureBaselineBackup(ROOT_DIR), null, 2));
   } else if (cmd === 'watch') {
     await watchLoop();
   } else if (cmd === 'status') {
     console.log(JSON.stringify(await getStatus(), null, 2));
+  } else if (cmd === 'uninstall') {
+    const restored = await restoreNative({ disableInManifest: true, reason: 'User requested uninstall' });
+    console.log(JSON.stringify({
+      ...restored,
+      note: 'Native Codex UI restored. Run scripts\\\\Uninstall.ps1 to remove shortcuts, the startup watcher, and generated launch files.',
+    }, null, 2));
   } else {
-    throw new Error(`Unknown command: ${cmd}`);
+    throw new Error(`Unknown command: ${cmd}\n\n${cliHelpText()}`);
   }
 }
 
-main().catch(async (err) => {
-  const message = err?.message || String(err);
-  console.error('[Cosmic Odyssey Error]', message);
-  await appendCompatLog(ROOT_DIR, 'ERROR', 'CLI command failed', { args: process.argv.slice(2), error: message }).catch(() => undefined);
-  process.exitCode = 1;
-});
+export {
+  CdpClient,
+  applyTheme,
+  findLiveTargets,
+  getStatus,
+  restoreNative,
+};
+
+if (isDirectRun(import.meta.url)) {
+  main().catch(async (err) => {
+    const message = err?.message || String(err);
+    console.error('[Cosmic Odyssey Error]', message);
+    await appendCompatLog(ROOT_DIR, 'ERROR', 'CLI command failed', { args: process.argv.slice(2), error: message }).catch(() => undefined);
+    process.exitCode = 1;
+  });
+}

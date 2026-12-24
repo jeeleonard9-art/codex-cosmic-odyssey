@@ -78,7 +78,43 @@ node runtime/cosmic-manager.mjs backup
 # Disable Windows startup auto-watcher & restore native UI
 powershell -ExecutionPolicy Bypass -File scripts\CosmicOdyssey.ps1 autostart-off
 node runtime/cosmic-manager.mjs restore
+
+# Full help
+node runtime/cosmic-manager.mjs help
 ```
+
+In-app `Alt + Shift + C` tweaks are stored in Codex `localStorage`. CLI `bg` / `scope` / `intensity` overwrite those tweaks. `launch` and `enable` keep the last in-app choice unless you pass a CLI change.
+
+## Uninstall
+
+The theme never patches `WindowsApps` or `app.asar`. To leave Codex in its stock state:
+
+```powershell
+# Restore the native UI, stop the watcher, and remove Desktop / Start Menu / Startup shortcuts
+powershell -ExecutionPolicy Bypass -File scripts\Uninstall.ps1
+
+# Optional: also delete local backups/ and logs/
+powershell -ExecutionPolicy Bypass -File scripts\Uninstall.ps1 -PurgeRuntimeData
+```
+
+`backups/baseline-snapshot.json` records the verified Codex version and, when present, a copy of `%USERPROFILE%\.codex\config.toml`. Cosmic Odyssey does not edit that config file; the snapshot is diagnostic only and is not written back automatically.
+
+## Troubleshooting
+
+- **Node.js 20+ is required.** `launch`, `enable`, and the desktop shortcut all call `node`.
+- **Codex is already open without a debug port.** Fully quit Codex (including the tray icon), then launch from **Codex · Cosmic Odyssey**. A normal Start Menu launch does not open CDP ports `9335` / `9229` / `9222`.
+- **Theme disappeared after a Codex update.** Run `node runtime/cosmic-manager.mjs compat`. If the live DOM contract fails, auto-compat restores the native UI instead of leaving a broken skin.
+- **Avatar / overlay windows.** Secondary `app://` overlay pages are skipped so they cannot trip the workspace DOM check.
+- **Logs.** Injection and compatibility messages are appended to `logs/compat.log`.
+
+## Validation
+
+```powershell
+npm test
+npm run check
+```
+
+These commands syntax-check the runtime, verify NASA background dimensions, compile the injector payload, and exercise CLI error handling. They do not launch Codex.
 
 ## Project Structure
 
@@ -87,8 +123,10 @@ node runtime/cosmic-manager.mjs restore
 - `theme/cosmic-odyssey-runtime.js` — Canvas starfield/meteor/ripple engine, parallax, route observer, `Alt+Shift+C` popover, and self-watchdog
 - `runtime/cosmic-manager.mjs` — CDP injector, launcher/relauncher, CLI controller, and watcher daemon
 - `runtime/compat-check.mjs` — Static Appx/`app.asar` inspection, DOM contract verification, and contrast health probes
-- `scripts/` — PowerShell wrappers & Windows shortcut setup
+- `runtime/theme-lib.mjs` — Shared path, manifest, port, and payload-compilation helpers
+- `scripts/` — PowerShell wrappers, Windows shortcut setup, and uninstall
 - `assets/backgrounds/` & `assets/sources.json` — Processed NASA photography and full source attribution
+- `tests/` & `scripts/validate.mjs` — Offline syntax, asset, and CLI checks
 
 ## NASA Imagery Credits
 

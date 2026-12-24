@@ -8,10 +8,21 @@
   const STAGE_ID = "cosmic-odyssey-stage";
   const POPOVER_ID = "cosmic-odyssey-popover";
 
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[ch]));
+
+  let disposed = false;
+
   const cleanupPrevious = () => {
     const prev = globalThis[STATE_KEY];
     if (!prev) return;
     try {
+      if (typeof prev.dispose === "function") prev.dispose();
       if (prev.rafId) cancelAnimationFrame(prev.rafId);
       if (prev.observer) prev.observer.disconnect();
       if (prev.obsFrame) cancelAnimationFrame(prev.obsFrame);
@@ -40,6 +51,7 @@
   };
 
   const restoreNative = (reason) => {
+    disposed = true;
     const prevTheme = globalThis.__COSMIC_ODYSSEY_PREV_THEME__;
     cleanupPrevious();
     const root = document.documentElement;
@@ -126,6 +138,7 @@
   }
 
   const mountUI = () => {
+    if (disposed) return;
     // 1. Mount Cosmic Stage behind app shell
     const stage = document.createElement("div");
     stage.id = STAGE_ID;
@@ -308,6 +321,7 @@
     let paused = false;
     let rafId = 0;
     let lastTs = performance.now();
+    let state = { rafId: 0 };
 
     const drawStatic = () => {
       ctx.clearRect(0, 0, width, height);
@@ -320,8 +334,9 @@
     };
 
     const tick = (now) => {
-      if (paused || reducedMotion) {
+      if (disposed || paused || reducedMotion || !canvas.isConnected) {
         rafId = 0;
+        state.rafId = 0;
         return;
       }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
@@ -509,19 +524,23 @@
       }
 
       rafId = requestAnimationFrame(tick);
+      state.rafId = rafId;
     };
 
     const startOrStopLoop = () => {
+      if (disposed) return;
       paused = document.hidden;
       if (paused || reducedMotion) {
         if (rafId) cancelAnimationFrame(rafId);
         rafId = 0;
+        state.rafId = 0;
         if (reducedMotion) drawStatic();
         return;
       }
       if (!rafId) {
         lastTs = performance.now();
         rafId = requestAnimationFrame(tick);
+        state.rafId = rafId;
       }
     };
 
@@ -559,7 +578,7 @@
     popover.setAttribute("aria-label", "Cosmic Odyssey 主题控制");
     const renderPopover = () => {
       const bgBtns = (payload.backgrounds || []).map((b) =>
-        `<button type="button" data-co-bg="${b.slug}" data-active="${cfg.activeBackground === b.slug}">${b.name.split("·")[0].trim()}</button>`
+        `<button type="button" data-co-bg="${escapeHtml(b.slug)}" data-active="${cfg.activeBackground === b.slug}">${escapeHtml(String(b.name || "").split("·")[0].trim())}</button>`
       ).join("");
       popover.innerHTML = `
         <div class="co-pop-head">
@@ -640,11 +659,17 @@
     window.addEventListener("blur", onBlur);
     try { reducedQuery.addEventListener("change", onReduced); } catch {}
 
-    const state = {
-      rafId: 0,
+    state = {
+      rafId,
       observer: null,
       obsFrame: 0,
       healthTimer: 0,
+      dispose: () => {
+        disposed = true;
+        paused = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = 0;
+      },
       onResize,
       onPointerMove,
       onPointerDown,
@@ -701,6 +726,12 @@
     rebuildField();
     startOrStopLoop();
   };
+
+  const stateBootstrap = {
+    dispose: () => { disposed = true; },
+    blobUrls,
+  };
+  globalThis[STATE_KEY] = globalThis[STATE_KEY] || stateBootstrap;
 
   if (document.body) {
     mountUI();
