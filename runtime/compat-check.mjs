@@ -5,7 +5,10 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import os from 'node:os';
 
+import { collectStaticAssetErrors, validateManifestShape } from './theme-lib.mjs';
+
 const execFileAsync = promisify(execFile);
+const MAX_ASAR_HEADER_BYTES = 32 * 1024 * 1024;
 
 export async function getCodexPackageInfo() {
   try {
@@ -16,7 +19,11 @@ export async function getCodexPackageInfo() {
     ]);
     const trimmed = stdout.trim();
     if (!trimmed) return null;
-    return JSON.parse(trimmed);
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      return parsed.find((pkg) => pkg?.Name === 'OpenAI.Codex') || parsed[0] || null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -32,14 +39,22 @@ export async function readAsarMetadata(installLocation) {
       const hdr = Buffer.alloc(16);
       await fh.read(hdr, 0, 16, 0);
       const jsonSize = hdr.readUInt32LE(12);
+      if (!jsonSize || jsonSize > MAX_ASAR_HEADER_BYTES || 16 + jsonSize > stat.size) {
+        throw new Error(`Invalid app.asar header size: ${jsonSize}`);
+      }
       const metaBuf = Buffer.alloc(jsonSize);
       await fh.read(metaBuf, 0, jsonSize, 16);
       const meta = JSON.parse(metaBuf.toString('utf8'));
       const pkgNode = meta?.files?.['package.json'];
       let pkg = null;
       if (pkgNode && pkgNode.offset !== undefined && pkgNode.size) {
-        const pkgBuf = Buffer.alloc(pkgNode.size);
-        await fh.read(pkgBuf, 0, pkgNode.size, 16 + jsonSize + Number(pkgNode.offset));
+        const pkgSize = Number(pkgNode.size);
+        const pkgOffset = 16 + jsonSize + Number(pkgNode.offset);
+        if (!Number.isInteger(pkgSize) || pkgSize <= 0 || pkgSize > MAX_ASAR_HEADER_BYTES || pkgOffset + pkgSize > stat.size) {
+          throw new Error('Invalid app.asar package.json bounds');
+        }
+        const pkgBuf = Buffer.alloc(pkgSize);
+        await fh.read(pkgBuf, 0, pkgSize, pkgOffset);
         pkg = JSON.parse(pkgBuf.toString('utf8'));
       }
       const metaHash = crypto.createHash('sha256').update(metaBuf).digest('hex').slice(0, 16);
@@ -68,6 +83,7 @@ export async function ensureBaselineBackup(rootDir) {
     await fs.access(snapPath);
     return JSON.parse(await fs.readFile(snapPath, 'utf8'));
   } catch {
+    // Missing or unreadable snapshots are rebuilt; Codex install files stay untouched.
     const pkg = await getCodexPackageInfo();
     const asar = await readAsarMetadata(pkg?.InstallLocation);
     const codexHome = path.join(os.homedir(), '.codex');
@@ -94,6 +110,13 @@ export async function verifyStaticCompatibility(manifest, rootDir) {
   const asar = await readAsarMetadata(pkg?.InstallLocation);
   const warnings = [];
   const errors = [];
+
+  try {
+    validateManifestShape(manifest);
+  } catch (err) {
+    errors.push(err.message);
+  }
+  errors.push(...await collectStaticAssetErrors(manifest, rootDir));
 
   if (!pkg) {
     warnings.push('Could not query OpenAI.Codex Appx package via PowerShell; relying on live DOM contract.');
@@ -151,7 +174,12 @@ export async function verifyLiveDomContract(cdpCall, { waitMs = 0 } = {}) {
   const deadline = Date.now() + Math.max(0, waitMs);
   while (true) {
     const res = await cdpCall('Runtime.evaluate', { expression: probe, returnByValue: true });
-    const parsed = JSON.parse(res?.result?.value || '{"ok":false}');
+    let parsed;
+    try {
+      parsed = JSON.parse(res?.result?.value || '{"ok":false}');
+    } catch {
+      parsed = { ok: false, error: 'Live DOM probe returned invalid JSON' };
+    }
     if (parsed.ok || Date.now() >= deadline) return parsed;
     await new Promise((r) => setTimeout(r, 350));
   }
@@ -204,7 +232,11 @@ export async function verifyPostInjectHealth(cdpCall) {
     });
   })()`;
   const res = await cdpCall('Runtime.evaluate', { expression: probe, returnByValue: true });
-  return JSON.parse(res?.result?.value || '{"ok":false}');
+  try {
+    return JSON.parse(res?.result?.value || '{"ok":false}');
+  } catch {
+    return { ok: false, error: 'Post-injection health probe returned invalid JSON' };
+  }
 }
 
 export async function appendCompatLog(rootDir, level, message, detail = null) {

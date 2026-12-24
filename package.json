@@ -1,0 +1,17 @@
+{
+  "name": "codex-cosmic-odyssey",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Non-destructive NASA nebula and interactive starfield theme for OpenAI Codex Desktop",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "status": "node runtime/cosmic-manager.mjs status",
+    "help": "node runtime/cosmic-manager.mjs help"
+  }
+}
